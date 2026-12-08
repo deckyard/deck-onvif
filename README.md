@@ -11,6 +11,8 @@ brightness and focus, and events from a pull-point subscription. One client
 for every vendor that implements the ONVIF profiles; `call` reaches any
 other operation.
 
+This deck is part of [Deckyard](https://github.com/deckyard), community decks for [Jennifer](https://jennifer-lang.dev/).
+
 **[Documentation](https://deckyard.github.io/deck-onvif/)**
 
 ## Install
