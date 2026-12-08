@@ -129,7 +129,7 @@ import "@deckyard/onvif/" as onvif;
 | `media as string` | `media2` or `media` |
 | `auth as string` | `"wsse"`, `"digest"`, or `""` not known yet |
 | `plainHttp as bool` | plain `http` to any host |
-| `tls as http.TlsOptions` | certificate checking |
+| `tls as net.TLSOptions` | certificate checking |
 | `timeoutMs as int` | idle timeout per request |
 | `maxBytes as int` | SOAP reply cap |
 | `maxMediaBytes as int` | snapshot cap |

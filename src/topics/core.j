@@ -96,7 +96,7 @@ def const MAX_TOKEN as int init 64;
  *   call then finds out on its own, see `withAuth`); `connect` settles it
  * @field plainHttp {bool} allow plain `http` to any host, not only private,
  *   link-local and loopback addresses
- * @field tls {http.TlsOptions} certificate checking for `https`
+ * @field tls {net.TLSOptions} certificate checking for `https`
  * @field timeoutMs {int} the idle timeout of each request
  * @field maxBytes {int} the cap on a SOAP reply
  * @field maxMediaBytes {int} the cap on a snapshot
@@ -113,7 +113,7 @@ export def struct Device {
     media as string,
     auth as string,
     plainHttp as bool,
-    tls as http.TlsOptions,
+    tls as net.TLSOptions,
     timeoutMs as int,
     maxBytes as int,
     maxMediaBytes as int,
@@ -295,7 +295,7 @@ export func device(address as string, user as string, password as string) {
         media: "",
         auth: "",
         plainHttp: false,
-        tls: http.TlsOptions{skipVerify: false, caCert: encoding.encode("utf-8", "")},
+        tls: net.TLSOptions{skipVerify: false, caCert: encoding.encode("utf-8", "")},
         timeoutMs: DEFAULT_TIMEOUT_MS,
         maxBytes: DEFAULT_MAX_BYTES,
         maxMediaBytes: DEFAULT_MAX_MEDIA_BYTES,
@@ -327,7 +327,7 @@ export func withPlainHttp(dev as Device) {
  * @return {Device} the changed copy
  */
 export func withCaCert(dev as Device, pem as bytes) {
-    $dev.tls = http.TlsOptions{skipVerify: false, caCert: $pem};
+    $dev.tls = net.TLSOptions{skipVerify: false, caCert: $pem};
     return $dev;
 }
 
@@ -816,7 +816,7 @@ func post(
     what as string) {
     def headers as map of string to string init {"Content-Type": soap.contentType("1.2", $action)};
     def o as http.Options;
-    $o.tls = $dev.tls;
+    $o.tlsOptions = $dev.tls;
     $o.timeoutMs = $timeoutMs;
     $o.maxBytes = $dev.maxBytes;
     def out as Posted init Posted{
