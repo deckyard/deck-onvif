@@ -59,7 +59,7 @@ Out of scope:
   `http.digestAuthorization`; a `401` without one fails at once. With
   `"wsse"` or `"digest"` there is one attempt. `Device` is a value, so a
   call cannot record what worked; a device used without `connect` finds out
-  per call. Earlier every `401` was retried with Digest, two to three failed
+  per call. Retrying every `401` with Digest would cost two to three failed
   logins per call on a wrong password.
 - **Snapshot auth.** The snapshot GET answers a `401` with HTTP Digest, and
   with Basic only over `https` (refused over plain `http`). The deck never
@@ -179,9 +179,9 @@ unicast Probes work).
 
 ## Dependencies on the interpreter
 
-- Floor `>=0.28.0` (the calls 0.29.0 removes are replaced by their 0.28.0 forms): the UTF-8 codecs of `encoding.encode` / `decode`,
-  `strings.replicate` and `testing.assertThrowsArgs` arrived in 0.27.0.
-- The bundled `soap` module and HTTP Digest in `http` (0.26.0).
+- Floor `>=0.29.0`, for the declared return types of the exported
+  functions; 0.28.0 added `http.sendBytes` and `time.unixMilliseconds`.
+- The bundled `soap` module and HTTP Digest in `http`.
 - The bundled modules passing `"limit"`, `"timeout"` and `"closed"` on.
 - `net.NetError` and the `"net"` kind (`jennifer`'s M28.65, transport
   errors have their own kind), with the decoder caps of M28.68 as
