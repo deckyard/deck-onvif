@@ -21,8 +21,8 @@ This deck is part of [Deckyard](https://github.com/deckyard), community decks fo
 jvc add @deckyard/onvif
 ```
 
-This vendors the deck to `vendor/<scope>/onvif/`. Without `jvc`, unpack the
-`src/` subtree of a release archive (`<scope>-onvif-<version>.tar.gz`) there.
+This vendors the deck to `vendor/deckyard/onvif/`. Without `jvc`, unpack the
+`src/` subtree of a release archive (`deckyard-onvif-<version>.tar.gz`) there.
 
 ## Usage
 
@@ -48,7 +48,7 @@ and loopback addresses; anything else needs `withPlainHttp`.
 
 ## Requirements
 
-Jennifer 0.28.0 or newer and the capability `net` (SOAP over HTTP, WS-Discovery
+Jennifer 0.29.0 or newer and the capability `net` (SOAP over HTTP, WS-Discovery
 over UDP), so not `jennifer-tiny`. No other deck. RTSP and video decoding are
 out of scope: the deck returns the stream URLs.
 
