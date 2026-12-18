@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # onvif - white-box tests for the device topic. Spliced into onvif_test.j via
 # include.
@@ -122,7 +122,8 @@ func testMalformedClocks() {
         ],
         "/none GetSystemDateAndTime": [$noUtc],
         "/empty GetSystemDateAndTime": [
-            ok('<e:Envelope xmlns:e="http://www.w3.org/2003/05/soap-envelope"><e:Body><x:GetSystemDateAndTimeResponse xmlns:x="urn:x"/></e:Body></e:Envelope>')
+            ok('<e:Envelope xmlns:e="http://www.w3.org/2003/05/soap-envelope"><e:Body>' +
+                '<x:GetSystemDateAndTimeResponse xmlns:x="urn:x"/></e:Body></e:Envelope>')
         ]
     });
     for (def p in ["/hour", "/day", "/feb", "/empty"]) {
@@ -199,7 +200,8 @@ func testVendorServices() {
         "/ez GetServices": [EZ_SERVICES],
         "/dh GetServices": [DH_SERVICES],
         "/bad GetServices": [
-            ok('<e:Envelope xmlns:e="http://www.w3.org/2003/05/soap-envelope"><e:Body><x:GetServicesResponse xmlns:x="urn:x"/></e:Body></e:Envelope>')
+            ok('<e:Envelope xmlns:e="http://www.w3.org/2003/05/soap-envelope"><e:Body>' +
+                '<x:GetServicesResponse xmlns:x="urn:x"/></e:Body></e:Envelope>')
         ]
     });
     def ez as list of Service init services(device($f.base + "/ez", USER, PASSWORD));
@@ -218,7 +220,7 @@ func testVendorServices() {
 }
 
 # Explicit settings win over discovery: a service set by withService before
-# connect keeps its address (connect used to replace every service).
+# connect keeps its address.
 func testOverridesSurviveConnect() {
     def f as Fake init simFake({});
     def d as Device init withService(fakeDevice($f), "ptz", $f.base + "/my/ptz");
@@ -233,7 +235,7 @@ func testOverridesSurviveConnect() {
 }
 
 # The clock is read from the device service's address, which withService
-# moves; it used to be read from the address given to device.
+# moves, not from the address given to device.
 func testTheClockFollowsTheDeviceService() {
     def f as Fake init startFake({
         "/real/device GetSystemDateAndTime": [SIM_TIME],

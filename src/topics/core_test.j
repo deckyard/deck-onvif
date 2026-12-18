@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # onvif - white-box tests for the core topic, and the fake camera the other
 # overlays use. Spliced into onvif_test.j via include.
@@ -58,8 +58,8 @@ func missed(what as string) {
  * first time, the next one the next time, the last one from then on. An
  * answer is the status, a newline, header lines `Name: value`, an empty line
  * and the body; a body `base64:...` is sent as those bytes, a status
- * `SLEEP <ms>` waits that many milliseconds, then answers 200. The hosts in RECORDED_HOSTS are replaced by the fake's
- * own. A request with no answer gets 404.
+ * `SLEEP <ms>` waits that many milliseconds, then answers 200. The hosts in RECORDED_HOSTS are
+ * replaced by the fake's own. A request with no answer gets 404.
  *
  * @param answers {map of string to list of string} the answers
  * @return {Fake} the fake
@@ -468,7 +468,7 @@ func testPlainHttpGoesOnlyToTheLocalNetwork() {
 # A service on the host the caller used keeps its own port (and scheme):
 # no NAT is in play. Another host moves onto the device's origin, and plain
 # http on the device's host is not taken when the device is reached by
-# https. All of them used to take the device's port.
+# https.
 func testRebaseKeepsAPortOnTheSameHost() {
     def d as Device init device("http://10.0.0.5:8080/onvif/device_service", USER, PASSWORD);
     testing.assertEqual(
@@ -586,7 +586,8 @@ func testEveryRequestIsSigned() {
     testing.assertFalse(strings.contains($seen[0].body, "Security"));
     testing.assertEqual(
         $seen[0].contentType,
-        "application/soap+xml; charset=utf-8; action=\"http://www.onvif.org/ver10/device/wsdl/GetSystemDateAndTime\"");
+        "application/soap+xml; charset=utf-8; " +
+            "action=\"http://www.onvif.org/ver10/device/wsdl/GetSystemDateAndTime\"");
     def nonces as list of string init [];
     # the simulator's clock in SIM_TIME
     def camera as int init time.unixMilliseconds(time.fromIso("2026-11-14T19:32:03Z"));

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # onvif - white-box tests for the media topic. Spliced into onvif_test.j via
 # include.
@@ -244,7 +244,7 @@ func testSnapshotFailures() {
 }
 
 # A stream comes back as the camera gave it and on the device's host, the
-# RTSP port and everything else kept (it was the camera's URL alone).
+# RTSP port and everything else kept.
 func testStreamIsAlsoRebased() {
     def d as Device init device("http://10.0.0.5:8080/onvif/device_service", USER, PASSWORD);
     testing.assertEqual(
@@ -277,7 +277,7 @@ func testSnapshotFollowsTheServiceRule() {
 }
 
 # User information in a snapshot URI is dropped: never sent, never shown;
-# the device's own credentials answer the challenge (it was refused).
+# the device's own credentials answer the challenge.
 func testSnapshotDropsUserInfo() {
     def withUser as string init strings.replace(
         SIM_SNAPSHOT_URI2,

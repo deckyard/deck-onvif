@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # onvif - white-box tests for the events topic. Spliced into onvif_test.j via
 # include.
@@ -183,9 +183,11 @@ func testReferenceParametersGoBack() {
 }
 
 func testTopics() {
-    def t as xml.Value init xml.decode('<w:Topic xmlns:w="urn:w" xmlns:o="http://www.onvif.org/ver10/topics">o:VideoSource/MotionAlarm</w:Topic>');
+    def t as xml.Value init xml.decode('<w:Topic xmlns:w="urn:w" ' +
+        'xmlns:o="http://www.onvif.org/ver10/topics">o:VideoSource/MotionAlarm</w:Topic>');
     testing.assertEqual(topicOf($t), "tns1:VideoSource/MotionAlarm");
-    def v as xml.Value init xml.decode('<w:Topic xmlns:w="urn:w" xmlns:v="urn:vendor">v:Thing/Else</w:Topic>');
+    def v as xml.Value init xml.decode('<w:Topic xmlns:w="urn:w" xmlns:v="urn:vendor">' +
+        'v:Thing/Else</w:Topic>');
     testing.assertEqual(topicOf($v), "v:Thing/Else");
     testing.assertEqual(topicOf(xml.decode('<Topic>p:Unbound</Topic>')), "p:Unbound");
     testing.assertEqual(duration(60), "PT60S");
@@ -211,7 +213,7 @@ func testEventTextIsKeptWhole() {
 }
 
 # A pull hands back the times the device sent with the events: a device may
-# extend a subscription that is pulled (the old pull dropped them).
+# extend a subscription that is pulled.
 func testPullReportsTheTerminationTime() {
     def later as string init strings.replace(
         SIM_PULL_MOTION,
@@ -233,7 +235,7 @@ func testPullReportsTheTerminationTime() {
 }
 
 # Behind NAT the requests go to the device's origin, but WS-Addressing To
-# names the subscription as the camera gave it (it was the rebased one).
+# names the subscription as the camera gave it, not the rebased one.
 func testToIsTheCamerasAddress() {
     def inner as string init "http://192.0.2.77:8080/onvif/events_service?sub=1";
     def f as Fake init simFake({
