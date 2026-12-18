@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # onvif - Media and Media2: profiles, stream and snapshot URIs, snapshots.
 # Spliced into onvif.j via include.
@@ -93,7 +93,7 @@ func sizeOf(text as string, a as Answer) {
  * @throws {OnvifError} kind `"onvif"` as `call`, a profile without a token,
  *   or a device without a media service
  */
-export func profiles(dev as Device) {
+export func profiles(dev as Device) as list of Profile {
     def service as string init mediaService($dev);
     def a as Answer;
     if ($service == "media2") {
@@ -176,7 +176,7 @@ func mediaUri(a as Answer, schemes as string) {
  *   `ter:NoProfile` for an unknown profile), a bad token, or an answer that
  *   is not an RTSP URI
  */
-export func streamUri(dev as Device, profile as string) {
+export func streamUri(dev as Device, profile as string) as Stream {
     checkToken($profile, "profile token");
     def a as Answer;
     if (mediaService($dev) == "media2") {
@@ -209,7 +209,7 @@ export func streamUri(dev as Device, profile as string) {
  *   information (`user:password@`) some cameras put in it
  * @throws {OnvifError} kind `"onvif"` as `streamUri`
  */
-export func snapshotUri(dev as Device, profile as string) {
+export func snapshotUri(dev as Device, profile as string) as string {
     checkToken($profile, "profile token");
     def a as Answer;
     if (mediaService($dev) == "media2") {
@@ -250,7 +250,7 @@ export func snapshotUri(dev as Device, profile as string) {
  *   `"timeout"` and `"closed"` from the transport
  * @throws {net.NetError} kind `"net"` when the camera cannot be reached
  */
-export func snapshot(dev as Device, profile as string) {
+export func snapshot(dev as Device, profile as string) as bytes {
     return download($dev, snapshotUri($dev, $profile));
 }
 
@@ -292,7 +292,8 @@ func download(dev as Device, url as string) {
         } elseif (regex.matches('(^|[\s,])basic(\s|$)', $lower)) {
             if (strings.startsWith($target, "http:")) {
                 failStatus(
-                    "snapshot: the camera asks for HTTP Basic over plain http, which would send the password readable; refused",
+                    "snapshot: the camera asks for HTTP Basic over plain http, which would send " +
+                        "the password readable; refused",
                     401);
             }
             $headers["Authorization"] = http.basic($dev.user, $dev.password);

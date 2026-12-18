@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # onvif - core: the Device handle and its settings, URL policy, WS-Security,
 # the clock offset, the SOAP exchange, errors and `call`. Spliced into
@@ -60,10 +60,14 @@ export def const DEFAULT_MAX_BYTES as int init 8388608;
 /** The default cap on a snapshot, in bytes (16 MiB). */
 export def const DEFAULT_MAX_MEDIA_BYTES as int init 16777216;
 
-def const WSSE_NS as string init "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd";
-def const WSU_NS as string init "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd";
-def const DIGEST_TYPE as string init "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest";
-def const NONCE_TYPE as string init "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary";
+def const WSSE_NS as string init "http://docs.oasis-open.org/wss/2004/01/" +
+    "oasis-200401-wss-wssecurity-secext-1.0.xsd";
+def const WSU_NS as string init "http://docs.oasis-open.org/wss/2004/01/" +
+    "oasis-200401-wss-wssecurity-utility-1.0.xsd";
+def const DIGEST_TYPE as string init "http://docs.oasis-open.org/wss/2004/01/" +
+    "oasis-200401-wss-username-token-profile-1.0#PasswordDigest";
+def const NONCE_TYPE as string init "http://docs.oasis-open.org/wss/2004/01/" +
+    "oasis-200401-wss-soap-message-security-1.0#Base64Binary";
 def const WSA_NS as string init "http://www.w3.org/2005/08/addressing";
 
 # printable characters only, at most this many, in an error message
@@ -277,7 +281,7 @@ func shownUrl(url as string) {
  *   or carries credentials, a query or a fragment, a user name with a control
  *   character, or a password without a user name
  */
-export func device(address as string, user as string, password as string) {
+export func device(address as string, user as string, password as string) as Device {
     checkedUrl($address, "a device address");
     if (regex.matches('[\x00-\x1f\x7f]', $user)) {
         fail("a user name holds no control characters");
@@ -313,7 +317,7 @@ export func device(address as string, user as string, password as string) {
  * @param dev {Device} the device
  * @return {Device} the changed copy
  */
-export func withPlainHttp(dev as Device) {
+export func withPlainHttp(dev as Device) as Device {
     $dev.plainHttp = true;
     return $dev;
 }
@@ -326,7 +330,7 @@ export func withPlainHttp(dev as Device) {
  * @param pem {bytes} the certificate
  * @return {Device} the changed copy
  */
-export func withCaCert(dev as Device, pem as bytes) {
+export func withCaCert(dev as Device, pem as bytes) as Device {
     $dev.tls = net.TLSOptions{skipVerify: false, caCert: $pem};
     return $dev;
 }
@@ -338,7 +342,7 @@ export func withCaCert(dev as Device, pem as bytes) {
  * @param dev {Device} the device
  * @return {Device} the changed copy
  */
-export func withInsecure(dev as Device) {
+export func withInsecure(dev as Device) as Device {
     $dev.tls.skipVerify = true;
     return $dev;
 }
@@ -352,7 +356,7 @@ export func withInsecure(dev as Device) {
  * @return {Device} the changed copy
  * @throws {OnvifError} kind `"onvif"` outside that range
  */
-export func withTimeout(dev as Device, ms as int) {
+export func withTimeout(dev as Device, ms as int) as Device {
     if ($ms < 100 or $ms > 300000) {
         fail("a timeout is 100 to 300000 ms, got " + convert.toString($ms));
     }
@@ -369,7 +373,7 @@ export func withTimeout(dev as Device, ms as int) {
  * @return {Device} the changed copy
  * @throws {OnvifError} kind `"onvif"` outside that range
  */
-export func withMaxBytes(dev as Device, n as int) {
+export func withMaxBytes(dev as Device, n as int) as Device {
     if ($n < 4096 or $n > 268435456) {
         fail("a reply cap is 4096 to 268435456 bytes, got " + convert.toString($n));
     }
@@ -385,7 +389,7 @@ export func withMaxBytes(dev as Device, n as int) {
  * @return {Device} the changed copy
  * @throws {OnvifError} kind `"onvif"` outside that range
  */
-export func withMaxMediaBytes(dev as Device, n as int) {
+export func withMaxMediaBytes(dev as Device, n as int) as Device {
     if ($n < 4096 or $n > 268435456) {
         fail("a snapshot cap is 4096 to 268435456 bytes, got " + convert.toString($n));
     }
@@ -412,7 +416,7 @@ export func withMaxMediaBytes(dev as Device, n as int) {
  * @throws {OnvifError} kind `"onvif"` for another method, or `"wsse"` /
  *   `"digest"` without a user name
  */
-export func withAuth(dev as Device, method as string) {
+export func withAuth(dev as Device, method as string) as Device {
     if ($method != "" and $method != "wsse" and $method != "digest") {
         fail("an auth method is wsse, digest or \"\", got " + shown($method));
     }
@@ -436,7 +440,7 @@ export func withAuth(dev as Device, method as string) {
  * @return {Device} the changed copy
  * @throws {OnvifError} kind `"onvif"` for an unknown name or a bad URL
  */
-export func withService(dev as Device, name as string, address as string) {
+export func withService(dev as Device, name as string, address as string) as Device {
     knownService($name);
     checkedUrl($address, "a service address");
     $dev.services[$name] = $address;
@@ -458,7 +462,7 @@ export func withService(dev as Device, name as string, address as string) {
  * @throws {OnvifError} kind `"onvif"` for another name or a service the
  *   device does not have
  */
-export func withMedia(dev as Device, name as string) {
+export func withMedia(dev as Device, name as string) as Device {
     if ($name != "media" and $name != "media2") {
         fail("the media service is media or media2, got " + shown($name));
     }
@@ -478,7 +482,7 @@ export func withMedia(dev as Device, name as string) {
  * @throws {OnvifError} kind `"onvif"` for an unknown name or a service the
  *   device does not have (or `connect` has not found yet)
  */
-export func serviceAddress(dev as Device, name as string) {
+export func serviceAddress(dev as Device, name as string) as string {
     knownService($name);
     if (not maps.has($dev.services, $name)) {
         fail("the device has no " + $name + " service");
@@ -709,7 +713,7 @@ func onDeviceHost(dev as Device, url as string, what as string) {
  *   onvif.passwordDigest(encoding.fromText("base64", "LKqI6G/AikKCQrN0zqZFlg=="),
  *       "2010-09-16T07:50:45Z", "userpassword");   # "tuOSpGlFlIXsozq4HFNeeGeFLEI="
  */
-export func passwordDigest(nonce as bytes, created as string, password as string) {
+export func passwordDigest(nonce as bytes, created as string, password as string) as string {
     def data as bytes init binary.concat($nonce, encoding.encode("utf-8", $created + $password));
     return encoding.toText("base64", hash.compute("sha1", $data));
 }
@@ -858,7 +862,8 @@ func post(
         $out.challenge = $r.headers["www-authenticate"];
     }
     def ok as bool init $r.status >= 200 and $r.status < 300;
-    def statusLine as string init "HTTP " + convert.toString($r.status) + " " + plain($r.statusText);
+    def statusLine as string init "HTTP " + convert.toString($r.status) + " " +
+        plain($r.statusText);
     if (strings.trim($r.body) == "") {
         if (not $ok) {
             $out.failed = $statusLine;
@@ -1174,7 +1179,11 @@ func request(dev as Device, service as string, operation as string, body as xml.
  *   def r as xml.Value init onvif.call($cam, "device", "GetHostname", $op);
  *   io.printf("%s\n", xml.text(xml.get(xml.get($r, "*:HostnameInformation"), "*:Name")));
  */
-export func call(dev as Device, service as string, action as string, body as xml.Value) {
+export func call(
+    dev as Device,
+    service as string,
+    action as string,
+    body as xml.Value) as xml.Value {
     def url as string init serviceAddress($dev, $service);
     def uriAction as string init $action;
     if (regex.matches('^[A-Za-z][A-Za-z0-9]{0,127}$', $action)) {

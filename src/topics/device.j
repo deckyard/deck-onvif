@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # onvif - the Device service: connect, the clock, identity, services,
 # scopes, reboot. Spliced into onvif.j via include.
@@ -100,7 +100,7 @@ def struct ClockRead {
  *   transport
  * @throws {net.NetError} kind `"net"` when the camera cannot be reached
  */
-export func connect(dev as Device) {
+export func connect(dev as Device) as Device {
     $dev = syncClock($dev);
     def found as ServicesRead;
     def answered as bool init false;
@@ -281,7 +281,7 @@ func pad2(n as int) {
  * @return {Clock} the clock
  * @throws {OnvifError} kind `"onvif"` as `call`, or for a malformed date
  */
-export func systemDateAndTime(dev as Device) {
+export func systemDateAndTime(dev as Device) as Clock {
     return readClock($dev).clock;
 }
 
@@ -297,7 +297,7 @@ export func systemDateAndTime(dev as Device) {
  *   `auth` when it was not known and the clock had to be read signed
  * @throws {OnvifError} kind `"onvif"` as `systemDateAndTime`
  */
-export func syncClock(dev as Device) {
+export func syncClock(dev as Device) as Device {
     def r as ClockRead init readClock($dev);
     $dev.offsetMs = $r.offsetMs;
     $dev.clockSynced = $r.known;
@@ -315,7 +315,7 @@ export func syncClock(dev as Device) {
  *   hardware id; a field the device left out is ""
  * @throws {OnvifError} kind `"onvif"` as `call`
  */
-export func deviceInformation(dev as Device) {
+export func deviceInformation(dev as Device) as DeviceInfo {
     def a as Answer init request(
         $dev,
         "device",
@@ -438,7 +438,7 @@ func readCapabilities(dev as Device) {
  * @throws {OnvifError} kind `"onvif"` as `call`, or for a reply without a
  *   service
  */
-export func services(dev as Device) {
+export func services(dev as Device) as list of Service {
     return readServices($dev, false).services;
 }
 
@@ -450,7 +450,7 @@ export func services(dev as Device) {
  * @return {list of string} the scope URIs
  * @throws {OnvifError} kind `"onvif"` as `call`
  */
-export func scopes(dev as Device) {
+export func scopes(dev as Device) as list of string {
     def a as Answer init request(
         $dev,
         "device",
@@ -471,7 +471,7 @@ export func scopes(dev as Device) {
  *   for none
  * @throws {OnvifError} kind `"onvif"` as `call`
  */
-export func reboot(dev as Device) {
+export func reboot(dev as Device) as string {
     def a as Answer init request(
         $dev,
         "device",

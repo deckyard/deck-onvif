@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # onvif - PTZ: moves in the generic (normalized) spaces, stop, status,
 # presets. Spliced into onvif.j via include.
@@ -117,7 +117,7 @@ export func continuousMove(
     profile as string,
     pan as float,
     tilt as float,
-    zoom as float) {
+    zoom as float) as null {
     checkRange($pan, -1.0, 1.0, "a pan speed");
     checkRange($tilt, -1.0, 1.0, "a tilt speed");
     checkRange($zoom, -1.0, 1.0, "a zoom speed");
@@ -147,7 +147,7 @@ export func absoluteMove(
     profile as string,
     pan as float,
     tilt as float,
-    zoom as float) {
+    zoom as float) as null {
     checkRange($pan, -1.0, 1.0, "a pan position");
     checkRange($tilt, -1.0, 1.0, "a tilt position");
     checkRange($zoom, 0.0, 1.0, "a zoom position");
@@ -175,7 +175,7 @@ export func relativeMove(
     profile as string,
     pan as float,
     tilt as float,
-    zoom as float) {
+    zoom as float) as null {
     checkRange($pan, -1.0, 1.0, "a pan step");
     checkRange($tilt, -1.0, 1.0, "a tilt step");
     checkRange($zoom, -1.0, 1.0, "a zoom step");
@@ -192,7 +192,7 @@ export func relativeMove(
  * @param profile {string} the profile token
  * @throws {OnvifError} kind `"onvif"` for a bad token or as `call`
  */
-export func stopMove(dev as Device, profile as string) {
+export func stopMove(dev as Device, profile as string) as null {
     def op as xml.Value init ptzOp("Stop", $profile);
     $op = xml.append($op, textElement(NS_PTZ, "tptz:PanTilt", "true"));
     $op = xml.append($op, textElement(NS_PTZ, "tptz:Zoom", "true"));
@@ -228,7 +228,7 @@ func coordinate(node as xml.Value, path as string, name as string, a as Answer) 
  * @throws {OnvifError} kind `"onvif"` for a bad token, a malformed position,
  *   or as `call`
  */
-export func ptzStatus(dev as Device, profile as string) {
+export func ptzStatus(dev as Device, profile as string) as PtzStatus {
     def a as Answer init request($dev, "ptz", "GetStatus", ptzOp("GetStatus", $profile));
     if (not xml.has($a.body, "*:PTZStatus")) {
         failStatus("GetStatus: the reply has no PTZStatus", $a.status);
@@ -254,7 +254,7 @@ export func ptzStatus(dev as Device, profile as string) {
  * @throws {OnvifError} kind `"onvif"` for a bad token, a preset without a
  *   token, or as `call`
  */
-export func presets(dev as Device, profile as string) {
+export func presets(dev as Device, profile as string) as list of Preset {
     def a as Answer init request($dev, "ptz", "GetPresets", ptzOp("GetPresets", $profile));
     def out as list of Preset init [];
     for (def p in xml.findAll($a.body, "*:Preset")) {
@@ -282,7 +282,7 @@ export func presets(dev as Device, profile as string) {
  * @throws {OnvifError} kind `"onvif"` for a bad token, or as `call`
  *   (`ter:InvalidArgVal` / `ter:NoToken` for an unknown preset)
  */
-export func gotoPreset(dev as Device, profile as string, preset as string) {
+export func gotoPreset(dev as Device, profile as string, preset as string) as null {
     checkToken($preset, "preset token");
     def op as xml.Value init xml.append(
         ptzOp("GotoPreset", $profile),
@@ -300,7 +300,7 @@ export func gotoPreset(dev as Device, profile as string, preset as string) {
  * @throws {OnvifError} kind `"onvif"` for a bad token or name, or as `call`
  *   (`ter:PresetExist` for a name in use, `ter:TooManyPresets`)
  */
-export func setPreset(dev as Device, profile as string, name as string) {
+export func setPreset(dev as Device, profile as string, name as string) as string {
     checkToken($name, "preset name");
     def op as xml.Value init xml.append(
         ptzOp("SetPreset", $profile),
@@ -321,7 +321,7 @@ export func setPreset(dev as Device, profile as string, name as string) {
  * @param preset {string} the preset token
  * @throws {OnvifError} kind `"onvif"` for a bad token, or as `call`
  */
-export func removePreset(dev as Device, profile as string, preset as string) {
+export func removePreset(dev as Device, profile as string, preset as string) as null {
     checkToken($preset, "preset token");
     def op as xml.Value init xml.append(
         ptzOp("RemovePreset", $profile),

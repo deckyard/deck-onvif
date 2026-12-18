@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # onvif - Events through a pull-point subscription: create, pull, renew,
 # unsubscribe. No callback server is needed. Spliced into onvif.j via
@@ -8,10 +8,14 @@
 
 def const WSNT_NS as string init "http://docs.oasis-open.org/wsn/b-2";
 def const TOPICS_NS as string init "http://www.onvif.org/ver10/topics";
-def const CREATE_ACTION as string init "http://www.onvif.org/ver10/events/wsdl/EventPortType/CreatePullPointSubscriptionRequest";
-def const PULL_ACTION as string init "http://www.onvif.org/ver10/events/wsdl/PullPointSubscription/PullMessagesRequest";
-def const RENEW_ACTION as string init "http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/RenewRequest";
-def const UNSUBSCRIBE_ACTION as string init "http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/UnsubscribeRequest";
+def const CREATE_ACTION as string init "http://www.onvif.org/ver10/events/wsdl/EventPortType/" +
+    "CreatePullPointSubscriptionRequest";
+def const PULL_ACTION as string init "http://www.onvif.org/ver10/events/wsdl/" +
+    "PullPointSubscription/PullMessagesRequest";
+def const RENEW_ACTION as string init "http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/" +
+    "RenewRequest";
+def const UNSUBSCRIBE_ACTION as string init "http://docs.oasis-open.org/wsn/bw-2/" +
+    "SubscriptionManager/UnsubscribeRequest";
 
 /**
  * A pull-point subscription. Pass it to `pull`, `renew` and `unsubscribe`;
@@ -95,7 +99,7 @@ func duration(seconds as int) {
  * @throws {OnvifError} kind `"onvif"` for a time out of range, a device
  *   without events, a reply without an address, or as `call`
  */
-export func subscribe(dev as Device, seconds as int) {
+export func subscribe(dev as Device, seconds as int) as Subscription {
     if ($seconds < 10 or $seconds > 86400) {
         fail("a subscription lasts 10 to 86400 seconds, got " + convert.toString($seconds));
     }
@@ -215,7 +219,11 @@ func topicOf(topic as xml.Value) {
  *   than `limit`, or as `call` (a subscription that ended is a fault, often
  *   `ResourceUnknownFault`)
  */
-export func pull(dev as Device, sub as Subscription, timeoutSeconds as int, limit as int) {
+export func pull(
+    dev as Device,
+    sub as Subscription,
+    timeoutSeconds as int,
+    limit as int) as Pulled {
     if ($timeoutSeconds < 1 or $timeoutSeconds > 60) {
         fail("a pull waits 1 to 60 seconds, got " + convert.toString($timeoutSeconds));
     }
@@ -284,7 +292,7 @@ export func pull(dev as Device, sub as Subscription, timeoutSeconds as int, limi
  * @return {Subscription} the subscription with the new times
  * @throws {OnvifError} kind `"onvif"` for a time out of range, or as `call`
  */
-export func renew(dev as Device, sub as Subscription, seconds as int) {
+export func renew(dev as Device, sub as Subscription, seconds as int) as Subscription {
     if ($seconds < 10 or $seconds > 86400) {
         fail("a subscription lasts 10 to 86400 seconds, got " + convert.toString($seconds));
     }
@@ -311,7 +319,7 @@ export func renew(dev as Device, sub as Subscription, seconds as int) {
  * @param sub {Subscription} the subscription
  * @throws {OnvifError} kind `"onvif"` as `call`
  */
-export func unsubscribe(dev as Device, sub as Subscription) {
+export func unsubscribe(dev as Device, sub as Subscription) as null {
     exchange(
         $dev,
         $sub.address,

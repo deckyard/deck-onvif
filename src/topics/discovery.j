@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # onvif - WS-Discovery: a Probe to the multicast group, ProbeMatches back by
 # unicast. Spliced into onvif.j via include.
@@ -15,7 +15,8 @@ def const WSD_NS as string init "http://schemas.xmlsoap.org/ws/2005/04/discovery
 def const WSA04_NS as string init "http://schemas.xmlsoap.org/ws/2004/08/addressing";
 def const NETWORK_NS as string init "http://www.onvif.org/ver10/network/wsdl";
 def const PROBE_ACTION as string init "http://schemas.xmlsoap.org/ws/2005/04/discovery/Probe";
-def const MATCHES_ACTION as string init "http://schemas.xmlsoap.org/ws/2005/04/discovery/ProbeMatches";
+def const MATCHES_ACTION as string init "http://schemas.xmlsoap.org/ws/2005/04/discovery/" +
+    "ProbeMatches";
 
 # the largest datagram read; a longer one is cut and skipped
 def const MAX_DATAGRAM as int init 65535;
@@ -72,7 +73,7 @@ export def struct DiscoveryOptions {
  *
  * @return {DiscoveryOptions} the options
  */
-export func discoveryOptions() {
+export func discoveryOptions() as DiscoveryOptions {
     return DiscoveryOptions{
         timeoutMs: 3000,
         target: DISCOVERY_ADDRESS,
@@ -92,7 +93,7 @@ export func discoveryOptions() {
  * @throws {net.NetError} kind `"net"` for a socket that cannot be bound or
  *   send
  */
-export func discover(timeoutMs as int) {
+export func discover(timeoutMs as int) as list of Discovered {
     def o as DiscoveryOptions init discoveryOptions();
     $o.timeoutMs = $timeoutMs;
     return discoverWith($o);
@@ -237,7 +238,7 @@ func parseMatches(text as string, ids as list of string, from as string) {
  * @throws {net.NetError} kind `"net"` for a socket that cannot be bound or
  *   send
  */
-export func discoverWith(options as DiscoveryOptions) {
+export func discoverWith(options as DiscoveryOptions) as list of Discovered {
     if ($options.timeoutMs < 100 or $options.timeoutMs > 30000) {
         fail("a discovery timeout is 100 to 30000 ms, got " + convert.toString($options.timeoutMs));
     }

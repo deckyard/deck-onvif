@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # onvif - Imaging: settings, brightness, focus. Spliced into onvif.j via
 # include.
@@ -54,7 +54,7 @@ func imagingOp(operation as string, source as string) {
  * @throws {OnvifError} kind `"onvif"` for a bad token, a malformed number,
  *   a device without imaging, or as `call`
  */
-export func imagingSettings(dev as Device, source as string) {
+export func imagingSettings(dev as Device, source as string) as ImagingSettings {
     def a as Answer init request(
         $dev,
         "imaging",
@@ -106,7 +106,7 @@ func rangeOf(node as xml.Value, what as string, a as Answer) {
  * @throws {OnvifError} kind `"onvif"` for a source without a brightness
  *   setting, or as `imagingSettings`
  */
-export func brightnessRange(dev as Device, source as string) {
+export func brightnessRange(dev as Device, source as string) as Range {
     def a as Answer init request($dev, "imaging", "GetOptions", imagingOp("GetOptions", $source));
     if (not xml.has($a.body, "*:ImagingOptions/*:Brightness")) {
         failStatus("GetOptions: the video source has no brightness setting", $a.status);
@@ -124,7 +124,7 @@ export func brightnessRange(dev as Device, source as string) {
  * @throws {OnvifError} kind `"onvif"` for a value out of the range, or as
  *   `imagingSettings`
  */
-export func setBrightness(dev as Device, source as string, value as float) {
+export func setBrightness(dev as Device, source as string, value as float) as null {
     def r as Range init brightnessRange($dev, $source);
     checkRange($value, $r.min, $r.max, "the brightness");
     def settings as xml.Value init xml.append(
@@ -156,7 +156,7 @@ func setImaging(dev as Device, source as string, settings as xml.Value) {
  * @throws {OnvifError} kind `"onvif"` for another mode, or as
  *   `imagingSettings`
  */
-export func setFocusMode(dev as Device, source as string, mode as string) {
+export func setFocusMode(dev as Device, source as string, mode as string) as null {
     if ($mode != "AUTO" and $mode != "MANUAL") {
         fail("a focus mode is AUTO or MANUAL, got " + shown($mode));
     }
@@ -178,7 +178,7 @@ export func setFocusMode(dev as Device, source as string, mode as string) {
  * @throws {OnvifError} kind `"onvif"` for a source without continuous focus
  *   moves, or as `imagingSettings`
  */
-export func focusSpeedRange(dev as Device, source as string) {
+export func focusSpeedRange(dev as Device, source as string) as Range {
     def a as Answer init request(
         $dev,
         "imaging",
@@ -202,7 +202,7 @@ export func focusSpeedRange(dev as Device, source as string) {
  * @throws {OnvifError} kind `"onvif"` for a speed out of the range, or as
  *   `imagingSettings`
  */
-export func focusMove(dev as Device, source as string, speed as float) {
+export func focusMove(dev as Device, source as string, speed as float) as null {
     def r as Range init focusSpeedRange($dev, $source);
     checkRange($speed, $r.min, $r.max, "a focus speed");
     def continuous as xml.Value init xml.append(
@@ -221,6 +221,6 @@ export func focusMove(dev as Device, source as string, speed as float) {
  * @param source {string} the video source token
  * @throws {OnvifError} kind `"onvif"` for a bad token, or as `call`
  */
-export func focusStop(dev as Device, source as string) {
+export func focusStop(dev as Device, source as string) as null {
     request($dev, "imaging", "Stop", imagingOp("Stop", $source));
 }
