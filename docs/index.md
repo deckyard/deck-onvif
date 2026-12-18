@@ -23,31 +23,6 @@ for (def p in onvif.profiles($cam)) {
 
 Snippets assume that import. The trailing slash resolves to the entry module.
 
-## What happens on the wire
-
-- **Discovery.** `onvif.discover(3000)` sends a WS-Discovery `Probe` to
-  `239.255.255.250:3702` from a plain UDP socket and collects the
-  `ProbeMatches` the devices send back by unicast. Each answer names the
-  device service URL (`address`) to pass to `onvif.device`. See
-  [Discovery](discovery.md).
-- **Auth and the clock.** Every request is SOAP 1.2 over the bundled `soap`
-  module and carries a WS-Security `UsernameToken` with a `PasswordDigest`:
-  `base64(sha1(nonce + created + password))`, with a fresh 16-byte nonce
-  and `Created` per request. The password itself is never sent. A camera
-  refuses a `Created` far from its own clock, so `onvif.connect` first reads
-  the camera's time (`GetSystemDateAndTime`, unsigned) and keeps the offset.
-  A camera that also wants HTTP Digest answers `401` and gets it. See
-  [Connecting](connecting.md).
-- **Services.** `onvif.connect` asks the device service where the others
-  are (`GetServices`, or `GetCapabilities` on old firmware): Media and
-  Media2 for profiles and stream addresses, PTZ, Imaging, Events. Their
-  addresses are moved onto the scheme, host and port you gave, since a
-  camera behind NAT names its inner address.
-- **Plain http.** ONVIF cameras serve plain `http` on the LAN, so the deck
-  allows it to private, link-local and loopback IP addresses; a host name or
-  a public address needs `onvif.withPlainHttp`. HTTP Basic is never sent
-  over plain `http`.
-
 ## Errors
 
 A request the camera refused, or that failed, throws `onvif.OnvifError`,
@@ -75,14 +50,20 @@ try {
 }
 ```
 
-## Out of scope
+## Guides
 
-- RTSP and video: the deck returns stream URLs; `ffmpeg`, a player, or
-  Frigate™ (`@deckyard/frigate`) consume them.
-- Push notifications (`Subscribe` with a consumer address): they need an
-  HTTP endpoint the camera can reach. Pull-point subscriptions cover events.
-- Profile M analytics, recording search and replay, device configuration
-  (users, network, OSD): reachable through `onvif.call`, without helpers.
+| Page | What it covers |
+|---|---|
+| [Connecting: auth, the clock, plain http](connecting.md) | WS-Security and HTTP Digest, the camera's clock, plain http, service addresses |
+| [What happens on the wire](wire.md) | the SOAP requests a call sends |
+| [Discovery](discovery.md) | finding cameras on the network |
+| [Media: profiles, streams, snapshots](media.md) | profiles, stream and snapshot addresses, snapshots |
+| [PTZ](ptz.md) | pan, tilt, zoom and presets |
+| [Imaging](imaging.md) | brightness and focus |
+| [Events](events.md) | subscribing to camera events |
+| [Other operations and errors](errors.md) | `call`, `OnvifError` and the generic kinds |
+| [Out of scope](scope.md) | what the deck leaves out |
+| [How the deck is tested](testing.md) | the test setup |
 
 ## Trademarks
 
