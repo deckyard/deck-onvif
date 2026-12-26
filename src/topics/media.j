@@ -128,7 +128,7 @@ export func profiles(dev as Device) as list of Profile {
         }
         $out[] = Profile{
             token: $token,
-            name: textAt($p, "*:Name"),
+            name: clean(textAt($p, "*:Name")),
             fixed: $fixed,
             videoSource: textAt($p, $video + "/*:SourceToken"),
             encoding: clean(textAt($p, $encoder + "/*:Encoding")),

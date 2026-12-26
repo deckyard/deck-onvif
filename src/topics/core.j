@@ -796,16 +796,16 @@ def struct Posted {
  * POST a SOAP 1.2 envelope and read the reply. HTTP failures, malformed and
  * unexpected replies come back in `failed`; caps, deadlines and closed
  * connections throw their generic kinds, a transport failure
- * (`net.NetError`) and a cancelled task go on as they are.
+ * (`net.NetError`) and a cancelled task go on as they are. The body is read
+ * as bytes: an error page in another encoding than UTF-8 keeps its status
+ * and its challenge.
  *
  * @param dev {Device} the device, for its TLS and reply cap
  * @param url {string} the service URL
  * @param action {string} the SOAP action URI
  * @param request {string} the envelope
  * @param timeoutMs {int} the idle timeout
- * @param mode {string} `"digest"` to answer HTTP Digest challenges,
- *   `"authorization"` to send `authorization` as it is, else ""
- * @param authorization {string} the `Authorization` value for that mode
+ * @param authorization {string} the `Authorization` value; "" for none
  * @param what {string} the operation, for the message
  * @return {Posted} the reply
  */
@@ -815,7 +815,6 @@ func post(
     action as string,
     request as string,
     timeoutMs as int,
-    mode as string,
     authorization as string,
     what as string) {
     def headers as map of string to string init {"Content-Type": soap.contentType("1.2", $action)};
@@ -831,16 +830,12 @@ func post(
         failed: "",
         challenge: ""
     };
-    def r as http.Response;
+    if ($authorization != "") {
+        $headers["Authorization"] = $authorization;
+    }
+    def r as http.BytesResponse;
     try {
-        if ($mode == "digest") {
-            $r = http.sendDigest("POST", $url, $headers, $request, $o, $dev.user, $dev.password);
-        } else {
-            if ($mode == "authorization") {
-                $headers["Authorization"] = $authorization;
-            }
-            $r = http.send("POST", $url, $headers, $request, $o);
-        }
+        $r = http.sendBytes("POST", $url, $headers, encoding.encode("utf-8", $request), $o);
     } catch (e) {
         if ($e.kind == "cancelled") {
             throw $e;
@@ -864,14 +859,24 @@ func post(
     def ok as bool init $r.status >= 200 and $r.status < 300;
     def statusLine as string init "HTTP " + convert.toString($r.status) + " " +
         plain($r.statusText);
-    if (strings.trim($r.body) == "") {
+    def text as string init "";
+    try {
+        $text = encoding.decode("utf-8", $r.body);
+    } catch (e) {
+        if ($e.kind == "cancelled") {
+            throw $e;
+        }
+        $out.failed = $statusLine + " with a reply that is not UTF-8";
+        return $out;
+    }
+    if (strings.trim($text) == "") {
         if (not $ok) {
             $out.failed = $statusLine;
         }
         return $out;
     }
     try {
-        $out.envelope = soap.parse($r.body);
+        $out.envelope = soap.parse($text);
     } catch (e) {
         if (not $ok) {
             $out.failed = $statusLine + " without a SOAP reply";
@@ -941,6 +946,16 @@ func unprefixed(message as string) {
  */
 func isDigestChallenge(challenge as string) {
     return regex.matches('(^|[\s,])digest\s', strings.lower($challenge));
+}
+
+/**
+ * Whether a Digest challenge refuses only the nonce, not the password.
+ *
+ * @param challenge {string} the `WWW-Authenticate` value
+ * @return {bool} whether it says `stale=true`
+ */
+func isStale(challenge as string) {
+    return regex.matches('[\s,]stale\s*=\s*"?true', strings.lower($challenge));
 }
 
 /**
@@ -1067,12 +1082,11 @@ func exchange(
     def what as string init plain(xml.localName($body));
     checkReachable($dev, $url, "the " + $what + " address");
     def signed as bool init $auth and $dev.user != "";
-    def mode as string init "";
-    if ($dev.auth == "digest" and $dev.user != "") {
-        $mode = "digest";
-    }
-    def authorization as string init "";
-    def answered as bool init false;
+    # HTTP Digest: unsigned calls get it too once it is known to be needed
+    def known as bool init $dev.auth == "digest" and $dev.user != "";
+    def answers as bool init $known or ($signed and $dev.auth == "");
+    def challenge as string init "";
+    def rounds as int init 0;
     while (true) {
         # a fresh nonce and Created for every request, the retry too
         def blocks as list of xml.Value init [];
@@ -1087,10 +1101,11 @@ func exchange(
             $blocks[] = $h;
         }
         def request as string init soap.envelope("1.2", $blocks, [$body]);
-        if ($answered) {
+        def authorization as string init "";
+        if ($challenge != "") {
             try {
                 $authorization = http.digestAuthorization(
-                    $authorization,
+                    $challenge,
                     "POST",
                     $url,
                     $dev.user,
@@ -1101,24 +1116,15 @@ func exchange(
                     $what + ": cannot answer the Digest challenge: " + plain($e.message),
                     401);
             }
-            $mode = "authorization";
         }
-        def p as Posted init post(
-            $dev,
-            $url,
-            $action,
-            $request,
-            $timeoutMs,
-            $mode,
-            $authorization,
-            $what);
+        def p as Posted init post($dev, $url, $action, $request, $timeoutMs, $authorization, $what);
         # a camera that wants HTTP Digest answers 401 with a Digest challenge,
-        # with or without a fault; answer it once, only while the method is
-        # not known, and never when the 401 offers no Digest
-        if ($p.status == 401 and $signed and $dev.auth == "" and not $answered and
-            isDigestChallenge($p.challenge)) {
-            $answered = true;
-            $authorization = $p.challenge;
+        # with or without a fault; answer it once, or once more when it only
+        # calls the nonce stale, and never when the 401 offers no Digest
+        if ($p.status == 401 and $answers and isDigestChallenge($p.challenge) and
+            ($rounds == 0 or ($known and $rounds == 1 and isStale($p.challenge)))) {
+            $rounds = $rounds + 1;
+            $challenge = $p.challenge;
             continue;
         }
         if ($p.failed != "") {
@@ -1130,7 +1136,7 @@ func exchange(
         if (len($p.envelope.body) == 0) {
             failStatus($what + ": the reply Body is empty", $p.status);
         }
-        return Answer{body: $p.envelope.body[0], status: $p.status, digest: $mode != ""};
+        return Answer{body: $p.envelope.body[0], status: $p.status, digest: $rounds > 0};
     }
     return Answer{body: $body, status: 0, digest: false};
 }

@@ -732,6 +732,54 @@ func testHttpDigestWhenTheCameraAsks() {
     }
 }
 
+# A camera's error page may be in another encoding: the challenge in the head
+# is answered, and a failure keeps its status.
+func testAReplyThatIsNotUtf8KeepsItsStatus() {
+    def page as string init "\nContent-Type: text/html\n\nbase64:" +
+        encoding.toText("base64", encoding.encode("iso-8859-1", "<html>Zugriff f\u00fcr</html>"));
+    def challenge as string init "401\nWWW-Authenticate: " + SIM_CHALLENGE + $page;
+    def f as Fake init simFake({
+        "/onvif/device_service GetServices": [$challenge, SIM_SERVICES],
+        "/onvif/device_service GetDeviceInformation": [$challenge, SIM_INFO],
+        "/onvif/device_service GetScopes": ["503" + $page]
+    });
+    def d as Device init connect(fakeDevice($f));
+    testing.assertEqual($d.auth, "digest");
+    testing.assertEqual(deviceInformation($d).model, "SimCam");
+    try {
+        scopes($d);
+        missed("503");
+    } catch (e) {
+        testing.assertEqual($e.kind, ERROR_KIND);
+        testing.assertEqual($e.status, 503);
+    }
+    stopFake($f);
+}
+
+# With the method known, a stale nonce is answered once more and a wrong
+# password is not.
+func testAStaleNonceIsAnsweredOnceMore() {
+    def refusal as string init "401\nWWW-Authenticate: " + SIM_CHALLENGE;
+    def stale as string init $refusal + ", stale=true";
+    def f as Fake init startFake({
+        "/onvif/device_service GetDeviceInformation": [
+            $refusal + "\n\n",
+            $stale + "\n\n",
+            SIM_INFO,
+            $refusal + "\n\n"
+        ]
+    });
+    def d as Device init withAuth(fakeDevice($f), "digest");
+    testing.assertEqual(deviceInformation($d).model, "SimCam");
+    try {
+        deviceInformation($d);
+        missed("a wrong password");
+    } catch (e) {
+        testing.assertEqual($e.status, 401);
+    }
+    testing.assertEqual(len(stopFake($f)), 5);
+}
+
 # Caps, deadlines and closed connections keep their generic kinds.
 func testGenericKindsPassOn() {
     def f as Fake init simFake({

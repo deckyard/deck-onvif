@@ -322,11 +322,11 @@ export func deviceInformation(dev as Device) as DeviceInfo {
         "GetDeviceInformation",
         xml.elementNS(NS_DEVICE, "tds:GetDeviceInformation"));
     return DeviceInfo{
-        manufacturer: textAt($a.body, "*:Manufacturer"),
-        model: textAt($a.body, "*:Model"),
-        firmwareVersion: textAt($a.body, "*:FirmwareVersion"),
-        serialNumber: textAt($a.body, "*:SerialNumber"),
-        hardwareId: textAt($a.body, "*:HardwareId")
+        manufacturer: clean(textAt($a.body, "*:Manufacturer")),
+        model: clean(textAt($a.body, "*:Model")),
+        firmwareVersion: clean(textAt($a.body, "*:FirmwareVersion")),
+        serialNumber: clean(textAt($a.body, "*:SerialNumber")),
+        hardwareId: clean(textAt($a.body, "*:HardwareId"))
     };
 }
 
@@ -458,7 +458,7 @@ export func scopes(dev as Device) as list of string {
         xml.elementNS(NS_DEVICE, "tds:GetScopes"));
     def out as list of string init [];
     for (def s in xml.findAll($a.body, "*:Scopes")) {
-        $out[] = textAt($s, "*:ScopeItem");
+        $out[] = clean(textAt($s, "*:ScopeItem"));
     }
     return $out;
 }

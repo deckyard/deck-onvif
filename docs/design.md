@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Design
 
 ## Scope
@@ -35,7 +32,8 @@ Out of scope:
   through `http` in one place. `soap.send` would drop the reply headers,
   and the deck needs the `WWW-Authenticate` header of a `401` to choose
   HTTP Digest. Reading the reply follows `soap.send` (same messages, the
-  generic kinds passed on). If `soap` ever exposes reply headers, the deck
+  generic kinds passed on), but the body is read as bytes: a camera's error
+  page is not always UTF-8, and its status and challenge must survive that. If `soap` ever exposes reply headers, the deck
   can go back to it.
 - **WS-Security `UsernameToken` with `PasswordDigest`.** The digest is
   `base64(sha1(nonce + created + password))` with a fresh 16-byte nonce and
@@ -57,7 +55,9 @@ Out of scope:
   and `syncClock` when it is still `""`. With `""`, a signed call answered
   `401` with a Digest challenge is resent once with
   `http.digestAuthorization`; a `401` without one fails at once. With
-  `"wsse"` or `"digest"` there is one attempt. `Device` is a value, so a
+  `"wsse"` or `"digest"` there is one attempt; under `"digest"` a challenge
+  that says `stale=true` is answered once more, since it refuses the nonce
+  and not the password. `Device` is a value, so a
   call cannot record what worked; a device used without `connect` finds out
   per call. Retrying every `401` with Digest would cost two to three failed
   logins per call on a wrong password.

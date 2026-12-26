@@ -251,3 +251,22 @@ func testTheClockFollowsTheDeviceService() {
     }
     testing.assertEqual(len($seen), 3);
 }
+
+# A name can carry a C1 control character (a terminal reads U+009B as the
+# start of an escape sequence): every text handed back goes through `clean`.
+func testNamesCarryNoControlCharacters() {
+    def f as Fake init simFake({
+        "/onvif/device_service GetDeviceInformation": [
+            strings.replace(SIM_INFO, "SimCam", "Sim&#x9b;Cam")
+        ],
+        "/onvif/device_service GetScopes": [strings.replace(SIM_SCOPES, "/name/", "/name/&#x9b;")],
+        "/onvif/media2_service GetProfiles": [
+            regex.replace('(<[a-z0-9]+:Name>)', SIM_PROFILES2, "$1&#x9b;")
+        ]
+    });
+    def d as Device init connect(fakeDevice($f));
+    testing.assertEqual(deviceInformation($d).model, "Sim?Cam");
+    testing.assertContains(strings.join(scopes($d), " "), "/name/?");
+    testing.assertTrue(strings.startsWith(profiles($d)[0].name, "?"));
+    stopFake($f);
+}

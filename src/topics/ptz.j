@@ -264,7 +264,7 @@ export func presets(dev as Device, profile as string) as list of Preset {
         }
         $out[] = Preset{
             token: $token,
-            name: textAt($p, "*:Name"),
+            name: clean(textAt($p, "*:Name")),
             pan: coordinate($p, "*:PTZPosition/*:PanTilt", "x", $a),
             tilt: coordinate($p, "*:PTZPosition/*:PanTilt", "y", $a),
             zoom: coordinate($p, "*:PTZPosition/*:Zoom", "x", $a)
