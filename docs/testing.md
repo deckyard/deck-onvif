@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # How the deck is tested
 
 `jennifer test src/onvif_test.j` needs no camera. A fake on 127.0.0.1

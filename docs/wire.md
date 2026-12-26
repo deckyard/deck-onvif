@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # What happens on the wire
 
 - **Discovery.** `onvif.discover(3000)` sends a WS-Discovery `Probe` to
