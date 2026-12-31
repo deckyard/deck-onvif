@@ -3,7 +3,8 @@
 - **Discovery.** `onvif.discover(3000)` sends a WS-Discovery `Probe` to
   `239.255.255.250:3702` from a plain UDP socket and collects the
   `ProbeMatches` the devices send back by unicast. Each answer names the
-  device service URL (`address`) to pass to `onvif.device`. See
+  device service URL (`address`, when it is on the IP address that answered)
+  to pass to `onvif.device`. See
   [Discovery](discovery.md).
 - **Auth and the clock.** Every request is SOAP 1.2 over the bundled `soap`
   module and carries a WS-Security `UsernameToken` with a `PasswordDigest`:
@@ -22,4 +23,4 @@
 - **Plain http.** ONVIF cameras serve plain `http` on the LAN, so the deck
   allows it to private, link-local and loopback IP addresses; a host name or
   a public address needs `onvif.withPlainHttp`. HTTP Basic is never sent
-  over plain `http`.
+  over plain `http` or an unchecked certificate.

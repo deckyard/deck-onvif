@@ -78,8 +78,8 @@ either.
 
 The snapshot download (`onvif.snapshot`) is a plain GET; its `401` is
 answered with `http.digestAuthorization`. A camera that offers only HTTP
-Basic gets the password only over `https`: over plain `http` the snapshot
-is refused with an `OnvifError` (status 401) instead of sending the password
+Basic gets the password only over `https` with its certificate checked: over
+plain `http`, or with `onvif.withInsecure`, the snapshot is refused with an `OnvifError` (status 401) instead of sending the password
 readable.
 
 ## Plain http

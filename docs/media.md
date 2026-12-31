@@ -48,7 +48,7 @@ scheme, host and port with its path and query kept, so the credentials go
 nowhere else and a camera behind NAT works. User information in the address
 is dropped: it is never used, sent or shown. A `401` is answered once with
 the device's own credentials: HTTP Digest always, HTTP Basic only over
-`https`. The answer
+`https` and not with `onvif.withInsecure`. The answer
 must be an image (an `image/*` type, or bytes that start like a JPEG or PNG
 file): a login page is an error. Images over 16 MiB are kind `"limit"`
 (`onvif.withMaxMediaBytes`).

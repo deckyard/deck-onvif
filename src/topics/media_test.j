@@ -319,3 +319,25 @@ func testSnapshotDropsUserInfo() {
         testing.assertEqual($e.kind, ERROR_KIND);
     }
 }
+
+# Basic hands the password to whoever asks: only over a checked certificate.
+func testBasicNeedsACheckedCertificate() {
+    def d as Device init device("https://192.168.1.64/onvif/device_service", USER, PASSWORD);
+    checkBasic($d, "https://192.168.1.64/snap.jpg");
+    for (def bad in [$d, withInsecure($d)]) {
+        def target as string init "https://192.168.1.64/snap.jpg";
+        def why as string init "over an unverified certificate";
+        if (not $bad.tls.skipVerify) {
+            $target = "http://192.168.1.64/snap.jpg";
+            $why = "over plain http";
+        }
+        try {
+            checkBasic($bad, $target);
+            missed("basic " + $why);
+        } catch (e) {
+            testing.assertEqual($e.kind, ERROR_KIND);
+            testing.assertEqual($e.status, 401);
+            testing.assertContains($e.message, $why);
+        }
+    }
+}

@@ -125,7 +125,8 @@ import "@deckyard/onvif/" as onvif;
 | `services as map of string to string` | service name to URL |
 | `media as string` | `media2` or `media` |
 | `auth as string` | `"wsse"`, `"digest"`, or `""` not known yet |
-| `plainHttp as bool` | plain `http` to any host |
+| `allowInsecureHttp as bool` | plain `http` to any host |
+| `plainHttp as bool` | deprecated: the old name of `allowInsecureHttp` |
 | `tls as net.TLSOptions` | certificate checking |
 | `timeoutMs as int` | idle timeout per request |
 | `maxBytes as int` | SOAP reply cap |
@@ -177,8 +178,8 @@ import "@deckyard/onvif/" as onvif;
 | Field | |
 |---|---|
 | `endpoint as string` | `urn:uuid:...` |
-| `address as string` | the first http(s) XAddr |
-| `xaddrs as list of string` | every XAddr |
+| `address as string` | the first http(s) XAddr on the IP address in `from`; `""` for none |
+| `xaddrs as list of string` | every XAddr, as the device claims |
 | `types as list of string` | the types |
 | `scopes as list of string` | the scope URIs |
 | `name as string` | the name scope, decoded |

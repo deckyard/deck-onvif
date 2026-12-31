@@ -339,6 +339,7 @@ func testSettings() {
     testing.assertEqual(withTimeout($d, 2500).timeoutMs, 2500);
     testing.assertEqual(withMaxBytes($d, 65536).maxBytes, 65536);
     testing.assertEqual(withMaxMediaBytes($d, 65536).maxMediaBytes, 65536);
+    testing.assertTrue(withPlainHttp($d).allowInsecureHttp);
     testing.assertTrue(withPlainHttp($d).plainHttp);
     testing.assertEqual(withAuth($d, "digest").auth, "digest");
     testing.assertEqual(withAuth(withAuth($d, "wsse"), "").auth, "");
@@ -461,6 +462,13 @@ func testPlainHttpGoesOnlyToTheLocalNetwork() {
         testing.assertContains($e.message, "use https or withPlainHttp");
     }
     checkReachable(withPlainHttp($d), "http://camera.lan/onvif/device_service", "x");
+    # either field alone allows it, the old name too
+    def named as Device init $d;
+    $named.allowInsecureHttp = true;
+    checkReachable($named, "http://camera.lan/onvif/device_service", "x");
+    $named.allowInsecureHttp = false;
+    $named.plainHttp = true;
+    checkReachable($named, "http://camera.lan/onvif/device_service", "x");
     checkReachable($d, "https://camera.lan/onvif/device_service", "x");
     checkReachable($d, "http://10.0.0.2/onvif/device_service", "x");
 }

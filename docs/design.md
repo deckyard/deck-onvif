@@ -62,7 +62,9 @@ Out of scope:
   per call. Retrying every `401` with Digest would cost two to three failed
   logins per call on a wrong password.
 - **Snapshot auth.** The snapshot GET answers a `401` with HTTP Digest, and
-  with Basic only over `https` (refused over plain `http`). The deck never
+  with Basic only over `https` with the certificate checked (refused over
+  plain `http` and under `withInsecure`, where anyone on the way could ask
+  for it and read the password). The deck never
   offers Basic on SOAP. User info in a snapshot URI is stripped and never
   used, sent or shown; the device's own credentials answer the challenge.
 - **Plain `http` only on the local network.** Plain `http` is allowed to IP
@@ -97,7 +99,10 @@ Out of scope:
   `DISCOVERY_ADDRESS` from one unicast UDP socket; no multicast group is
   joined. Answers are matched on `RelatesTo` and action, deduplicated by
   endpoint, capped at `MAX_DEVICES`, and junk is skipped, since any host
-  can send to the socket.
+  can send to the socket. For the same reason `address` is only an XAddr on
+  the sender's own IP address: credentials follow it, and an answer could
+  name a host anywhere. The cost is that a camera behind NAT or one naming a
+  host has no `address`; its claims are in `xaddrs`.
 - **Events.** Requests carry WS-Addressing `Action`, `To` and `MessageID`;
   reference parameters (such as Axis™'s subscription id) are sent back as
   given. `pull` returns `Pulled{events, subscription}` with the updated

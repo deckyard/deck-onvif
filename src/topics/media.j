@@ -238,13 +238,14 @@ export func snapshotUri(dev as Device, profile as string) as string {
  * device's host, else moved onto the device's scheme, host and port (path
  * and query kept), so credentials go nowhere else. User information in it
  * is dropped unused; the device's own credentials answer a `401`, once:
- * HTTP Digest always, HTTP Basic only over `https`.
+ * HTTP Digest always, HTTP Basic only over `https` with the certificate
+ * checked.
  *
  * @param dev {Device} the device, after `connect`
  * @param profile {string} the profile token
  * @return {bytes} the image (JPEG as a rule)
  * @throws {OnvifError} kind `"onvif"` as `snapshotUri`, for a non-2xx
- *   status, Basic auth asked over plain `http`, or an answer that is not an
+ *   status, Basic auth asked over plain `http` or under `withInsecure`, or an answer that is not an
  *   image
  * @throws {Error} kind `"limit"` for an image over `maxMediaBytes`,
  *   `"timeout"` and `"closed"` from the transport
@@ -290,12 +291,7 @@ func download(dev as Device, url as string) {
                     401);
             }
         } elseif (regex.matches('(^|[\s,])basic(\s|$)', $lower)) {
-            if (strings.startsWith($target, "http:")) {
-                failStatus(
-                    "snapshot: the camera asks for HTTP Basic over plain http, which would send " +
-                        "the password readable; refused",
-                    401);
-            }
+            checkBasic($dev, $target);
             $headers["Authorization"] = http.basic($dev.user, $dev.password);
         } else {
             failStatus("snapshot: HTTP 401 without a Digest or Basic challenge", 401);
@@ -317,6 +313,30 @@ func download(dev as Device, url as string) {
         failStatus("snapshot: the answer is not an image (" + shown($ct) + ")", $r.status);
     }
     return $r.body;
+}
+
+/**
+ * Refuse to answer an HTTP Basic challenge where someone on the way could
+ * read the password: over plain `http`, or over `https` with the
+ * certificate not checked.
+ *
+ * @param dev {Device} the device
+ * @param target {string} the URL that asked
+ * @throws {OnvifError} kind `"onvif"`, status 401
+ */
+func checkBasic(dev as Device, target as string) {
+    if (strings.startsWith($target, "http:")) {
+        failStatus(
+            "snapshot: the camera asks for HTTP Basic over plain http, which would send " +
+                "the password readable; refused",
+            401);
+    }
+    if ($dev.tls.skipVerify) {
+        failStatus(
+            "snapshot: the camera asks for HTTP Basic over an unverified certificate, which " +
+                "could send the password to anyone; refused (withCaCert checks it)",
+            401);
+    }
 }
 
 /**

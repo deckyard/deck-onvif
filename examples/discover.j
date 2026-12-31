@@ -11,6 +11,7 @@
  */
 use io;
 use os;
+use strings;
 
 import "../src/onvif.j" as onvif;
 
@@ -20,6 +21,11 @@ if (len(os.ARGS) > 1) {
 }
 def found as list of onvif.Discovered init onvif.discoverWith($o);
 for (def d in $found) {
-    io.printf("%s  %s  %s (%s)\n", $d.from, $d.address, $d.name, $d.hardware);
+    def where as string init $d.address;
+    if ($where == "") {
+        # not on the address that answered: only what the device claims
+        $where = "unconfirmed: " + strings.join($d.xaddrs, " ");
+    }
+    io.printf("%s  %s  %s (%s)\n", $d.from, $where, $d.name, $d.hardware);
 }
 io.printf("%d device(s)\n", len($found));

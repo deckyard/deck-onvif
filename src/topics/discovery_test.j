@@ -52,7 +52,7 @@ func testParseMatches() {
     def sim as list of Discovered init parseMatches(
         SIM_PROBE_MATCHES,
         [SIM_PROBE_ID],
-        "10.0.0.9:3702");
+        "172.17.0.3:3702");
     testing.assertEqual(len($sim), 1);
     testing.assertEqual(
         $sim[0],
@@ -69,7 +69,7 @@ func testParseMatches() {
             ],
             name: "OnvifSim",
             hardware: "SimCam",
-            from: "10.0.0.9:3702"
+            from: "172.17.0.3:3702"
         });
     testing.assertEqual(len(parseMatches(SIM_PROBE_MATCHES, ["urn:uuid:other"], "x")), 0);
     testing.assertEqual(len(parseMatches("<x/>", [SIM_PROBE_ID], "x")), 0);
@@ -81,7 +81,7 @@ func testParseMatches() {
         0);
     def ez as string init bodyOf(EZ_PROBE_MATCHES);
     def ezId as string init field($ez, "RelatesTo");
-    def found as list of Discovered init parseMatches($ez, [$ezId], "x");
+    def found as list of Discovered init parseMatches($ez, [$ezId], "192.0.2.13:3702");
     testing.assertEqual(len($found), 1);
     testing.assertEqual($found[0].address, "http://192.0.2.13/onvif/device_service");
     testing.assertEqual($found[0].name, "REDACTED5");
@@ -89,6 +89,34 @@ func testParseMatches() {
     def two as list of Discovered init parseMatches($dvc, [field($dvc, "RelatesTo")], "x");
     testing.assertEqual(len($two[0].xaddrs), 2);
     testing.assertContains($two[0].xaddrs[1], "[fe80::");
+}
+
+# The credentials go to `address`: it is only ever on the host that answered.
+func testAddressIsOnTheSender() {
+    def cases as list of list of string init [
+        # sender, XAddrs, address
+        ["10.0.0.9:3702", "http://10.0.0.9/a", "http://10.0.0.9/a"],
+        ["10.0.0.9:3702", "https://c.example.net/a http://10.0.0.9:80/b", "http://10.0.0.9:80/b"],
+        ["10.0.0.9:3702", "https://collector.example.net/onvif/device_service", ""],
+        ["10.0.0.9:3702", "http://10.0.0.90/a http://10.0.0.9.example.net/a", ""],
+        ["10.0.0.9:3702", "http://10.0.0.9@example.net/a http://10.0.0.9\\example.net/a", ""],
+        ["10.0.0.9:3702", "ftp://10.0.0.9/a", ""],
+        ["10.0.0.9:3702", "http://[::ffff:10.0.0.9]/a", "http://[::ffff:10.0.0.9]/a"],
+        ["[fe80::1%eth0]:3702", "http://[fe80:0::1]/a", "http://[fe80:0::1]/a"],
+        ["[fe80::1%eth0]:3702", "http://[fe80::2]/a", ""],
+        ["x", "http://x/a", ""]
+    ];
+    for (def c in $cases) {
+        def found as list of Discovered init parseMatches(
+            strings.replace(
+                SIM_PROBE_MATCHES,
+                "http://172.17.0.3:8080/onvif/device_service",
+                $c[1]),
+            [SIM_PROBE_ID],
+            $c[0]);
+        testing.assertEqual($found[0].address, $c[2]);
+        testing.assertEqual(strings.join($found[0].xaddrs, " "), $c[1]);
+    }
 }
 
 func testScopeValues() {
@@ -140,6 +168,8 @@ func testDiscoverOverLoopback() {
     testing.assertEqual(len($found), 1);
     testing.assertEqual($found[0].name, "OnvifSim");
     testing.assertEqual($found[0].from, $o.target);
+    # the recorded address is not on the fake's
+    testing.assertEqual($found[0].address, "");
     testing.assertTrue($took >= 700 and $took < 3000);
     testing.assertContains($probes[0], "dn:NetworkVideoTransmitter");
     testing.assertContains($probes[1], "tds:Device");

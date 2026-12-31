@@ -16,10 +16,17 @@ Two Probes go out, one per type: `dn:NetworkVideoTransmitter` (cameras) and
 `tds:Device` (any ONVIF™ device, NVRs included). A device that matches both
 is listed once, by its endpoint reference.
 
-Each `Discovered` has the device's `endpoint` (a stable `urn:uuid:`), the
-first `http(s)` `address` among its `xaddrs` (some list an IPv6 link-local
-address too), its `types` and `scopes`, and the `name` and `hardware` scopes
+Each `Discovered` has the device's `endpoint` (a stable `urn:uuid:`), its
+`address`, its `types` and `scopes`, and the `name` and `hardware` scopes
 decoded. `from` is where the answer came from.
+
+`address`, the URL for `onvif.device`, is the first `http(s)` one among the
+`xaddrs` whose host is the IP address the answer came from. It is `""` when
+there is none: a camera behind NAT names its inner address, some name a host.
+`xaddrs` holds everything the device claims. Any host on the network can
+answer a Probe and name any address there, and `onvif.device` sends your
+credentials to the one you pick, so take one from `xaddrs` only when you know
+the host.
 
 ## Options
 

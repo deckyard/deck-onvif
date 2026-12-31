@@ -25,9 +25,11 @@ def const MAX_DATAGRAM as int init 65535;
  * A device that answered a Probe.
  *
  * @field endpoint {string} its stable endpoint reference (`urn:uuid:...`)
- * @field address {string} the first `http(s)` XAddr, the device service URL
- *   to pass to `device`; "" when it sent none
- * @field xaddrs {list of string} every XAddr it sent
+ * @field address {string} the first `http(s)` XAddr on the IP address the
+ *   answer came from, the device service URL to pass to `device`; "" when
+ *   there is none (behind NAT, or a host name)
+ * @field xaddrs {list of string} every XAddr it sent, unchecked: any host on
+ *   the network can answer a Probe and name any address
  * @field types {list of string} its types as written
  *   (`tdn:NetworkVideoTransmitter`)
  * @field scopes {list of string} its scope URIs
@@ -161,6 +163,27 @@ func scopeValue(scopes as list of string, prefix as string) {
 }
 
 /**
+ * An IP address in the form it compares by: without brackets, IPv6 zone or
+ * port, an IPv4-mapped one as IPv4.
+ *
+ * @param authority {string} `host`, `host:port` or `[ipv6]:port`
+ * @return {string} the address, "" for a host name or anything else
+ */
+func ipOf(authority as string) {
+    def m as regex.Match init regex.find(
+        '^(?:\[([0-9A-Fa-f:.]+)(?:%[^\]\s]+)?\]|([0-9.]+))(?::[0-9]{1,5})?$',
+        $authority);
+    if ($m.start < 0) {
+        return "";
+    }
+    try {
+        return ipnet.toString(ipnet.unmap(ipnet.parseAddress($m.groups[0] + $m.groups[1])));
+    } catch (e) {
+        return "";
+    }
+}
+
+/**
  * Parse a ProbeMatches message answering one of our Probes. Anything else
  * (another message, a malformed one, an answer to someone else) gives an
  * empty list.
@@ -191,6 +214,7 @@ func parseMatches(text as string, ids as list of string, from as string) {
         xml.localName($env.body[0]) != "ProbeMatches") {
         return $out;
     }
+    def sender as string init ipOf($from);
     for (def m in xml.findAll($env.body[0], "*:ProbeMatch")) {
         def d as Discovered init Discovered{
             endpoint: clean(textAt($m, "*:EndpointReference/*:Address")),
@@ -210,7 +234,10 @@ func parseMatches(text as string, ids as list of string, from as string) {
         }
         for (def w in words(textAt($m, "*:XAddrs"))) {
             $d.xaddrs[] = clean($w);
-            if ($d.address == "" and regex.matches('^https?://[^/?#@\s]+(/[!-~]*)?$', $w)) {
+            def url as regex.Match init regex.find('^https?://([^/?#@\s]+)(?:/[!-~]*)?$', $w);
+            # the credentials go to this address: only the host that answered
+            if ($d.address == "" and $url.start >= 0 and $sender != "" and
+                ipOf($url.groups[0]) == $sender) {
                 $d.address = $w;
             }
         }

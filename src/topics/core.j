@@ -98,8 +98,9 @@ def const MAX_TOKEN as int init 64;
  * @field auth {string} how signed SOAP calls sign in: `"wsse"` WS-Security
  *   alone, `"digest"` WS-Security plus HTTP Digest, `""` not known yet (each
  *   call then finds out on its own, see `withAuth`); `connect` settles it
- * @field plainHttp {bool} allow plain `http` to any host, not only private,
+ * @field allowInsecureHttp {bool} allow plain `http` to any host, not only private,
  *   link-local and loopback addresses
+ * @field plainHttp {bool} deprecated: the old name of `allowInsecureHttp`; either allows it
  * @field tls {net.TLSOptions} certificate checking for `https`
  * @field timeoutMs {int} the idle timeout of each request
  * @field maxBytes {int} the cap on a SOAP reply
@@ -116,6 +117,7 @@ export def struct Device {
     services as map of string to string,
     media as string,
     auth as string,
+    allowInsecureHttp as bool,
     plainHttp as bool,
     tls as net.TLSOptions,
     timeoutMs as int,
@@ -298,6 +300,7 @@ export func device(address as string, user as string, password as string) as Dev
         services: {"device": $address},
         media: "",
         auth: "",
+        allowInsecureHttp: false,
         plainHttp: false,
         tls: net.TLSOptions{skipVerify: false, caCert: encoding.encode("utf-8", "")},
         timeoutMs: DEFAULT_TIMEOUT_MS,
@@ -318,6 +321,7 @@ export func device(address as string, user as string, password as string) as Dev
  * @return {Device} the changed copy
  */
 export func withPlainHttp(dev as Device) as Device {
+    $dev.allowInsecureHttp = true;
     $dev.plainHttp = true;
     return $dev;
 }
@@ -337,7 +341,8 @@ export func withCaCert(dev as Device, pem as bytes) as Device {
 
 /**
  * Accept any certificate for `https`. The connection stays encrypted but is
- * no longer authenticated; prefer `withCaCert`.
+ * no longer authenticated, so `snapshot` refuses HTTP Basic; prefer
+ * `withCaCert`.
  *
  * @param dev {Device} the device
  * @return {Device} the changed copy
@@ -559,7 +564,8 @@ func isLocalHost(host as string) {
  */
 func checkReachable(dev as Device, url as string, what as string) {
     def u as uri.Uri init checkedUrl($url, $what);
-    if ($u.scheme == "http" and not $dev.plainHttp and not isLocalHost($u.host)) {
+    if ($u.scheme == "http" and not ($dev.allowInsecureHttp or $dev.plainHttp) and
+        not isLocalHost($u.host)) {
         fail($what + " " + shownUrl($url) +
             " is plain http to a host that is not a private, link-local or loopback address; " +
             "use https or withPlainHttp");
